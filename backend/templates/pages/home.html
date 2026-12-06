@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}BorrowBuddy · Share more, spend less{% endblock %}
+{% block content %}
+<section class="hero-section"><div class="container"><div class="row align-items-center g-5"><div class="col-lg-7">
+  <div class="eyebrow">A little sharing goes a long way</div><h1 class="hero-title">Good things are<br><span>better shared.</span></h1>
+  <p class="hero-copy">BorrowBuddy helps students around Talegaon lend and borrow the things they need, right from their campus community.</p>
+  <div class="d-flex flex-wrap gap-3 mt-4"><a class="btn btn-primary btn-lg" href="{% url 'browse_items' %}">Browse items <span aria-hidden="true">→</span></a><a class="btn btn-outline-dark btn-lg" href="{% url 'register' %}">Join the community</a></div>
+</div><div class="col-lg-5"><div class="hero-art" aria-label="Illustration of shared student essentials"><div class="art-note">Need it for a day?<br><strong>Borrow it nearby.</strong></div><div class="art-item art-book">✦<span>Books</span></div><div class="art-item art-camera">◉<span>Camera</span></div><div class="art-item art-tools">⌁<span>Tools</span></div><div class="art-orbit"></div></div></div></div></div></section>
+<section class="section-pad"><div class="container"><div class="section-heading"><div class="eyebrow">Simple by design</div><h2>Share what you have.<br>Borrow what you need.</h2></div><div class="row g-4 mt-2">
+  <div class="col-md-4"><article class="info-card"><span class="step-number">01</span><h3>Find something useful</h3><p>Explore items shared by students at supported colleges in your area.</p></article></div>
+  <div class="col-md-4"><article class="info-card"><span class="step-number">02</span><h3>Ask to borrow</h3><p>Choose the dates you need and send the owner a request with a note.</p></article></div>
+  <div class="col-md-4"><article class="info-card"><span class="step-number">03</span><h3>Share responsibly</h3><p>Agree on the handoff, take good care of the item and return it on time.</p></article></div>
+</div></div></section>
+<section class="community-band"><div class="container d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4"><div><div class="eyebrow">Made for student life</div><h2 class="mb-2">More access. Less waste.</h2><p class="mb-0">BorrowBuddy makes useful things easier to access while helping neighbors build trust.</p></div><a class="btn btn-light btn-lg" href="{% url 'register' %}">Get started</a></div></section>
+{% endblock %}

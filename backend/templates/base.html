@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <title>{% block title %}BorrowBuddy · Share more, spend less{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/borrowbuddy.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light site-nav">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'home' %}"><span class="brand-mark">b</span> BorrowBuddy</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="{% url 'browse_items' %}">Browse items</a></li>
+          {% if request.session.user_id %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'my_items' %}">My listings</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'borrow_requests' %}">Requests</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'borrowing_history' %}">History</a></li>
+            <li class="nav-item"><a class="btn btn-primary btn-sm" href="{% url 'add_item' %}">List an item</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Log in</a></li>
+            <li class="nav-item"><a class="btn btn-primary btn-sm" href="{% url 'register' %}">Join BorrowBuddy</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <main>
+    <div class="container pt-3" aria-live="polite">
+      {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>BorrowBuddy · Built for students around Talegaon</span><span>Borrow locally. Share thoughtfully.</span></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/borrowbuddy.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

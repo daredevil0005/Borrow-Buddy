@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log in · BorrowBuddy{% endblock %}
+{% block content %}
+<section class="auth-section"><div class="container"><div class="row justify-content-center"><div class="col-md-8 col-lg-5"><div class="auth-card">
+  <div class="eyebrow">Welcome back</div><h1 class="h2 mt-2">Log in to BorrowBuddy</h1><p class="text-secondary mb-4">Use your student account to manage listings and requests.</p>
+  <div class="alert alert-info">Login backend integration is pending. This form does not authenticate or create a session.</div>
+  <form method="post" novalidate>{% csrf_token %}<div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" type="email" id="email" name="email" autocomplete="email" required></div>
+    <div class="mb-3"><label class="form-label" for="password">Password</label><div class="input-group"><input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required><button class="btn btn-outline-secondary toggle-password" type="button" data-target="password" aria-label="Show password">Show</button></div></div>
+    <button class="btn btn-primary btn-lg w-100 mt-2" type="submit">Log in</button></form>
+  <p class="text-center text-secondary mt-4 mb-0">New to BorrowBuddy? <a href="{% url 'register' %}">Create an account</a></p>
+</div></div></div></div></section>
+{% endblock %}
