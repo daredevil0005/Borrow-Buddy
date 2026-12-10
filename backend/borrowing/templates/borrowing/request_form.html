@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Request to borrow · BorrowBuddy{% endblock %}
 {% block content %}<section class="page-section"><div class="container"><div class="row justify-content-center"><div class="col-lg-7"><div class="form-panel"><div class="eyebrow">Borrow with care</div><h1 class="h2 mt-2">Request to borrow{% if item %}: {{ item.name }}{% endif %}</h1>
-<div class="alert alert-info mt-3">Request submission is not connected yet. This form will not create a borrow request.</div><form method="post" novalidate>{% csrf_token %}
-  <div class="row g-3"><div class="col-sm-6"><label class="form-label" for="start-date">Requested start date</label><input class="form-control" id="start-date" name="start_date" type="date" required></div><div class="col-sm-6"><label class="form-label" for="return-date">Expected return date</label><input class="form-control" id="return-date" name="expected_return_date" type="date" required></div></div>
-  <div class="mt-3"><label class="form-label" for="request-message">Message to the owner <span class="text-secondary">(optional)</span></label><textarea class="form-control" id="request-message" name="message" rows="4" maxlength="1000" placeholder="Share how you plan to use the item or arrange pickup."></textarea></div>
+{% if form.non_field_errors %}<div class="alert alert-danger mt-3">{{ form.non_field_errors }}</div>{% endif %}<form method="post" novalidate>{% csrf_token %}
+  <div class="row g-3">{% for field in form %}<div class="col-sm-6"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endfor %}</div>
   <button class="btn btn-primary mt-4" type="submit">Send borrow request</button> <a class="btn btn-outline-secondary mt-4" href="{% url 'item_detail' item_id=item_id %}">Cancel</a>
 </form></div></div></div></div></section>{% endblock %}

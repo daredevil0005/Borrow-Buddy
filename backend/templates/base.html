@@ -18,12 +18,15 @@
       <div class="collapse navbar-collapse" id="mainNav">
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
           <li class="nav-item"><a class="nav-link" href="{% url 'browse_items' %}">Browse items</a></li>
-          {% if request.session.user_id %}
+          {% if current_user %}
             <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a></li>
+            {% if is_designated_admin %}<li class="nav-item"><a class="nav-link" href="{% url 'admin_dashboard' %}">Admin</a></li>{% endif %}
             <li class="nav-item"><a class="nav-link" href="{% url 'my_items' %}">My listings</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'borrow_requests' %}">Requests</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'borrowing_history' %}">History</a></li>
             <li class="nav-item"><a class="btn btn-primary btn-sm" href="{% url 'add_item' %}">List an item</a></li>
+            <li class="nav-item"><span class="nav-link">{{ current_user.full_name }}</span></li>
+            <li class="nav-item"><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link nav-link" type="submit">Log out</button></form></li>
           {% else %}
             <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Log in</a></li>
             <li class="nav-item"><a class="btn btn-primary btn-sm" href="{% url 'register' %}">Join BorrowBuddy</a></li>
@@ -34,7 +37,7 @@
   </nav>
   <main>
     <div class="container pt-3" aria-live="polite">
-      {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
+      {% for message in messages %}<div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="status">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
     </div>
     {% block content %}{% endblock %}
   </main>

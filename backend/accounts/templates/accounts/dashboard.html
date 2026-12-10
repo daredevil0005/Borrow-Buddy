@@ -2,12 +2,14 @@
 {% block title %}Dashboard · BorrowBuddy{% endblock %}
 {% block content %}
 <section class="page-section"><div class="container"><div class="page-heading"><div><div class="eyebrow">Your BorrowBuddy</div><h1>Student dashboard</h1><p class="text-secondary mb-0">A quick look at your listings and borrowing activity.</p></div><a class="btn btn-primary" href="{% url 'add_item' %}">+ List an item</a></div>
-  <div class="alert alert-info mt-4">Dashboard data is waiting for MongoDB query integration. Empty values are shown until real records are connected.</div>
+  {% if not dashboard_stats %}<div class="alert alert-warning mt-4">Dashboard data is temporarily unavailable.</div>{% endif %}
   <div class="row g-3 mt-1">
-    <div class="col-6 col-lg-3"><div class="stat-card"><span>Total listed items</span><strong>{% if dashboard_stats %}{{ dashboard_stats.total_listed_items|default:"0" }}{% else %}—{% endif %}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="stat-card"><span>Active borrow requests</span><strong>{% if dashboard_stats %}{{ dashboard_stats.active_borrow_requests|default:"0" }}{% else %}—{% endif %}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="stat-card"><span>Items currently borrowed</span><strong>{% if dashboard_stats %}{{ dashboard_stats.items_currently_borrowed|default:"0" }}{% else %}—{% endif %}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="stat-card"><span>Pending requests</span><strong>{% if dashboard_stats %}{{ dashboard_stats.pending_requests|default:"0" }}{% else %}—{% endif %}</strong></div></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Total listed items</span><strong>{% if dashboard_stats %}{{ dashboard_stats.total_listed_items }}{% else %}—{% endif %}</strong></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Available items</span><strong>{% if dashboard_stats %}{{ dashboard_stats.available_items }}{% else %}—{% endif %}</strong></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Pending requests received</span><strong>{% if dashboard_stats %}{{ dashboard_stats.pending_requests }}{% else %}—{% endif %}</strong></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Items currently borrowed</span><strong>{% if dashboard_stats %}{{ dashboard_stats.items_currently_borrowed }}{% else %}—{% endif %}</strong></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Borrow requests submitted</span><strong>{% if dashboard_stats %}{{ dashboard_stats.requests_submitted }}{% else %}—{% endif %}</strong></div></div>
+    <div class="col-6 col-lg-4"><div class="stat-card"><span>Items lent out</span><strong>{% if dashboard_stats %}{{ dashboard_stats.items_lent_out }}{% else %}—{% endif %}</strong></div></div></div>
   <div class="panel-card mt-4"><div class="d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Recent activity</h2><a href="{% url 'borrowing_history' %}">View history</a></div>
     {% if recent_activity %}<ul class="activity-list">{% for activity in recent_activity %}<li>{{ activity.description }} <span>{{ activity.created_at|date:"M j, Y" }}</span></li>{% endfor %}</ul>{% else %}<div class="empty-state"><div class="empty-icon">↗</div><h3>No activity yet</h3><p>Once you list or borrow an item, updates will appear here.</p></div>{% endif %}
   </div></div></section>

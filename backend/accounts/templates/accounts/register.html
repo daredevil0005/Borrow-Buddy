@@ -3,6 +3,7 @@
 {% block content %}
 <section class="auth-section"><div class="container"><div class="row justify-content-center"><div class="col-md-9 col-lg-7 col-xl-6">
   <div class="auth-card"><div class="eyebrow">Your campus community</div><h1 class="h2 mt-2">Create your account</h1><p class="text-secondary mb-4">Join students sharing useful things around Talegaon.</p>
+    {% if not form.colleges_available %}<div class="alert alert-warning" role="alert">College choices are temporarily unavailable because BorrowBuddy cannot reach MongoDB. Please try again later.</div>{% endif %}
     <form method="post" novalidate>{% csrf_token %}
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
       <div class="row g-3">
@@ -15,7 +16,7 @@
           {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
         </div>{% endfor %}
       </div>
-      <button class="btn btn-primary btn-lg w-100 mt-4" type="submit">Create account</button>
+      <button class="btn btn-primary btn-lg w-100 mt-4" type="submit" {% if not form.colleges_available %}disabled{% endif %}>Create account</button>
     </form>
     <p class="text-center text-secondary mt-4 mb-0">Already registered? <a href="{% url 'login' %}">Log in</a></p>
   </div>

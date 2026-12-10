@@ -21,6 +21,10 @@ SECRET_KEY = os.getenv("SECRET_KEY", "")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing from backend/.env")
 
+# Pin administrator access to the one predesignated MongoDB account. This ID
+# is configuration, not an authentication secret; never infer it from a role.
+BORROWBUDDY_ADMIN_ID = os.getenv("BORROWBUDDY_ADMIN_ID", "").strip()
+
 DEBUG = env_bool("DEBUG", False)
 ALLOWED_HOSTS = [
     host.strip()
@@ -56,6 +60,7 @@ TEMPLATES = [{
         "context_processors": [
             "django.template.context_processors.request",
             "django.contrib.messages.context_processors.messages",
+            "accounts.context_processors.borrowbuddy_user",
         ],
     },
 }]

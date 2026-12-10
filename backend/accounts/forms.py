@@ -1,6 +1,8 @@
 
 import re
 from django import forms
+from pymongo.errors import PyMongoError
+
 from config.database import colleges_collection
 
 
@@ -38,17 +40,14 @@ class RegistrationForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-        colleges = colleges_collection.find(
-            {"is_active": True}
-        ).sort("name", 1)
-
-        self.fields["college_id"].choices = [
-               ("", "Select Your College")
-        ] + [
-            (str(college["_id"]), college["name"])
-            for college in colleges
-     ]
+        self.colleges_available = True
+        try:
+            colleges = colleges_collection.find({"is_active": True}).sort("name", 1)
+            choices = [(str(college["_id"]), college["name"]) for college in colleges]
+        except PyMongoError:
+            self.colleges_available = False
+            choices = []
+        self.fields["college_id"].choices = [("", "Select Your College")] + choices
 
     def clean_full_name(self):
         name = self.cleaned_data["full_name"].strip()
@@ -62,7 +61,6 @@ class RegistrationForm(forms.Form):
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
-
     def clean_mobile(self):
         mobile = self.cleaned_data["mobile"].strip()
 
@@ -72,6 +70,12 @@ class RegistrationForm(forms.Form):
             )
 
         return mobile
+
+    def clean_college_id(self):
+        value = self.cleaned_data["college_id"]
+        if not self.colleges_available:
+            raise forms.ValidationError("Colleges are temporarily unavailable. Please try again shortly.")
+        return value
 
     def clean(self):
         cleaned_data = super().clean()
@@ -86,3 +90,11 @@ class RegistrationForm(forms.Form):
             )
 
         return cleaned_data
+
+
+class LoginForm(forms.Form):
+    email = forms.EmailField(widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "current-password"}))
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
