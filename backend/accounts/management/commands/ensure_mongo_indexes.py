@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from pymongo.errors import PyMongoError
 
-from config.database import create_indexes
+from config.database import LocalMongoConnectionError, check_connection, create_indexes
 
 
 class Command(BaseCommand):
@@ -9,9 +9,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
+            check_connection()
             create_indexes()
+        except LocalMongoConnectionError as exc:
+            raise CommandError(str(exc)) from exc
         except RuntimeError as exc:
             raise CommandError(str(exc)) from exc
         except PyMongoError as exc:
-            raise CommandError(f"MongoDB index configuration failed ({type(exc).__name__}).") from exc
+            raise CommandError(
+                "Local MongoDB index configuration failed. Confirm the MongoDB Community Server is running."
+            ) from exc
         self.stdout.write(self.style.SUCCESS("BorrowBuddy MongoDB indexes are configured."))

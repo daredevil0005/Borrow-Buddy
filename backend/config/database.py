@@ -4,17 +4,44 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
+from pymongo.uri_parser import parse_uri
 
 # Load environment variables from backend/.env
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-# MongoDB configuration
-MONGODB_URI = os.getenv("MONGODB_URI")
-MONGODB_DATABASE = os.getenv("MONGODB_DATABASE")
+LOCAL_MONGODB_ENV = "BORROWBUDDY_MONGODB_URI"
+LOCAL_MONGODB_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
-if not MONGODB_URI:
-    raise ValueError("MONGODB_URI is missing from .env")
+
+def validate_local_mongodb_uri(uri):
+    """Accept only a direct connection to the local MongoDB Community Server."""
+    if not uri:
+        raise ValueError(f"{LOCAL_MONGODB_ENV} is required; remote MongoDB endpoints are not used.")
+    try:
+        parsed = parse_uri(uri)
+    except Exception:
+        # Do not include the configured URI in errors; it may contain credentials.
+        raise ValueError(f"{LOCAL_MONGODB_ENV} must be a valid local MongoDB URI.") from None
+
+    nodes = parsed.get("nodelist") or []
+    if (
+        len(nodes) != 1
+        or nodes[0][0].lower() not in LOCAL_MONGODB_HOSTS
+        or nodes[0][1] != 27017
+    ):
+        raise ValueError(
+            f"{LOCAL_MONGODB_ENV} must point to MongoDB on the local loopback interface at port 27017. "
+            "Remote MongoDB endpoints are disabled."
+        )
+    return uri
+
+
+# Use a dedicated local-only variable. The legacy MONGODB_URI is deliberately
+# ignored rather than overwritten or used as a fallback.
+MONGODB_URI = validate_local_mongodb_uri(os.getenv(LOCAL_MONGODB_ENV, "").strip())
+MONGODB_DATABASE = os.getenv("MONGODB_DATABASE", "").strip()
 
 if not MONGODB_DATABASE:
     raise ValueError("MONGODB_DATABASE is missing from .env")
@@ -22,16 +49,27 @@ if not MONGODB_DATABASE:
 # Create MongoDB client
 client = MongoClient(
     MONGODB_URI,
-    serverSelectionTimeoutMS=5000
+    serverSelectionTimeoutMS=3000,
+    connectTimeoutMS=3000,
 )
 
 # Select BorrowBuddy database
 db = client[MONGODB_DATABASE]
 
 
+class LocalMongoConnectionError(RuntimeError):
+    """Raised when the local MongoDB Community Server cannot be reached."""
+
+
 def check_connection():
-    """Check whether MongoDB Atlas is reachable."""
-    client.admin.command("ping")
+    """Ping the configured local MongoDB service and provide an actionable error."""
+    try:
+        client.admin.command("ping")
+    except PyMongoError as exc:
+        raise LocalMongoConnectionError(
+            "Cannot connect to local MongoDB Community Server at 127.0.0.1:27017. "
+            "Start the MongoDB Windows service and retry."
+        ) from exc
     return True
 
 def seed_colleges():

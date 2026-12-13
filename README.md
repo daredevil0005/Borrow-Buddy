@@ -4,7 +4,7 @@ BorrowBuddy is a web-based community item-lending platform that allows students 
 
 Instead of purchasing an item that may only be needed temporarily, students can discover available items, send borrowing requests, and coordinate the lending and return process through one platform.
 
-The project is developed using **Python, Django, MongoDB Atlas, Bootstrap, HTML, CSS and JavaScript**.
+The project is developed using **Python, Django, MongoDB Community Server, Bootstrap, HTML, CSS and JavaScript**.
 
 ## Features
 
@@ -55,7 +55,7 @@ Administrator functionality is protected through server-side authorization.
 | Component | Technology |
 |---|---|
 | Backend | Python, Django |
-| Database | MongoDB Atlas |
+| Database | MongoDB Community Server (local) |
 | Database Driver | PyMongo |
 | Frontend | HTML5, CSS3, JavaScript |
 | UI Framework | Bootstrap |
@@ -75,7 +75,7 @@ The application follows a modular Django structure:
 - `borrowing` — borrowing requests and their status lifecycle.
 - `config` — Django configuration, MongoDB connection and shared utilities.
 
-MongoDB Atlas stores the application's student, college, item and borrowing-request documents.
+The local MongoDB Community Server stores the application's student, college, item and borrowing-request documents.
 
 The application uses custom MongoDB-backed authentication and signed-cookie sessions.
 
@@ -124,7 +124,7 @@ Borrow-Buddy/
 
 - Python 3.12 recommended.
 - pip.
-- MongoDB Atlas account.
+- MongoDB Community Server for Windows.
 - Git.
 - VS Code or another Python IDE.
 
@@ -157,12 +157,12 @@ pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file inside the `backend` directory.
+Copy `.env.example` to `.env` inside the `backend` directory, then set a private Django secret key. The checked-in example uses the local MongoDB service:
 
 ```env
 SECRET_KEY=your_generated_django_secret_key
 DEBUG=True
-MONGODB_URI=your_mongodb_atlas_connection_string
+BORROWBUDDY_MONGODB_URI=mongodb://127.0.0.1:27017/
 MONGODB_DATABASE=borrowbuddy_db
 ```
 
@@ -170,22 +170,47 @@ Replace the placeholder values with your own configuration.
 
 Never commit `.env` or expose database credentials.
 
-### 5. Configure MongoDB Atlas
+### 5. Start MongoDB Community Server
 
-1. Create a MongoDB Atlas cluster.
-2. Create a database user.
-3. Configure Network Access to allow your development machine.
-4. Copy the Python connection string.
-5. Add the connection string to `MONGODB_URI`.
-6. Set the database name in `MONGODB_DATABASE`.
+Install MongoDB Community Server for Windows and start its Windows service. BorrowBuddy connects to the loopback interface on port `27017` and uses `borrowbuddy_db`. The application reads only `BORROWBUDDY_MONGODB_URI`; it does not fall back to a remote database setting.
 
-Ensure the database user has the required permissions.
+Check the service status in Windows Services or run `Get-Service MongoDB` in PowerShell. If it is unavailable, BorrowBuddy reports that the local MongoDB service could not be reached.
 
 ### 6. Run the application checks
 
 ```bash
 python manage.py check
 ```
+
+## Migrating Existing Atlas Data
+
+`migrate_atlas_data` copies the five BorrowBuddy collections (`users`, `colleges`, `items`, `borrow_requests`, and `activity_logs`) from a remote MongoDB source into the configured local database. It preserves document IDs, BSON values, roles, password hashes, and references. The source is read-only from this command.
+
+For the migration, configure these variables in the ignored `backend/.env`:
+
+```env
+BORROWBUDDY_MIGRATION_SOURCE_URI=your_remote_mongodb_connection_string
+BORROWBUDDY_MIGRATION_SOURCE_DATABASE=borrowbuddy_db
+BORROWBUDDY_MIGRATION_SOURCE_MEDIA=D:/path/to/atlas-era/media
+```
+
+The source URI is used only by this migration command. The destination remains `BORROWBUDDY_MONGODB_URI` and must point to local MongoDB. Use a source database account with read-only permissions. The source media directory is optional and defaults to `backend/media`; the command copies referenced item images to `MEDIA_ROOT` without overwriting differing files.
+
+From the `backend` directory, preview the operation (dry run is also the default):
+
+```powershell
+python manage.py migrate_atlas_data --source-uri-env BORROWBUDDY_MIGRATION_SOURCE_URI --source-database borrowbuddy_db --dry-run
+```
+
+The report includes per-collection source/local counts, insert and identical-skip counts, reference/image checks, and the number of administrator accounts whose password hashes will be preserved. It never displays account credentials or connection strings. Conflicting IDs, unique emails/college names, broken required references, missing images, or differing destination images block writes.
+
+Only after reviewing a clean dry-run, explicitly approve local writes with:
+
+```powershell
+python manage.py migrate_atlas_data --source-uri-env BORROWBUDDY_MIGRATION_SOURCE_URI --source-database borrowbuddy_db --confirm-local-write
+```
+
+The command only inserts missing documents and creates missing image files. Identical documents/files are skipped on rerun; it never replaces or deletes local data and never writes to the remote source. MongoDB Community Server does not provide a multi-collection transaction in the default standalone configuration, so an interruption can leave a reported partial local copy. The command prints the per-collection/file progress and can be safely resumed by rerunning the same confirmed command; already copied matching records are skipped, while any differing record blocks preflight. Check the completion verification summary before signing in. If source media is outside the current project, provide its path through `--source-media` or `BORROWBUDDY_MIGRATION_SOURCE_MEDIA`.
 
 ### 7. Start the development server
 
@@ -219,7 +244,7 @@ python manage.py seed_demo_data
 
 This command is intended to create reusable demo students, item listings and borrowing requests.
 
-Run it only after configuring MongoDB and reviewing the command's safety behavior.
+Run it only when you explicitly want demo records in your local database and after reviewing the command's safety behavior. No records are created automatically by application setup.
 
 Demo credentials, if used, should be shared separately and never used in production.
 
