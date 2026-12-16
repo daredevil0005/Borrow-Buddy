@@ -23,6 +23,24 @@ class AuthenticationTests(SimpleTestCase):
         activity_patcher.start()
         self.addCleanup(activity_patcher.stop)
 
+    def test_login_template_loads_versioned_theme_script_and_eye_toggle(self):
+        response = self.client.get("/login/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
+        self.assertContains(response, "js/borrowbuddy.js?v=eye-toggle-3")
+        self.assertContains(response, 'class="password-toggle toggle-password" type="button"')
+        self.assertContains(response, 'class="eye-open"')
+        self.assertContains(response, 'class="eye-closed"')
+
+    @patch("accounts.forms.colleges_collection.find", return_value=Cursor())
+    def test_registration_template_has_independent_password_toggles(self, _colleges):
+        response = self.client.get("/register/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
+        self.assertEqual(response.content.count(b'class="password-toggle toggle-password"'), 2)
+        self.assertContains(response, 'data-target="id_password"')
+        self.assertContains(response, 'data-target="id_confirm_password"')
+
     @patch("accounts.forms.colleges_collection.find", return_value=Cursor([
         {"_id": ObjectId("507f1f77bcf86cd799439011"), "name": "Demo College"},
     ]))
@@ -47,6 +65,7 @@ class AuthenticationTests(SimpleTestCase):
         response = self.client.post("/register/", {
             "full_name": "Morgan Student", "email": "MORGAN@example.com", "mobile": "9876543210",
             "college_id": "507f1f77bcf86cd799439011", "password": "correct-horse", "confirm_password": "correct-horse",
+            "role": "admin",
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/dashboard/")
@@ -133,6 +152,7 @@ class AuthenticationTests(SimpleTestCase):
         recent.return_value = Cursor()
         response = self.client.get("/dashboard/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
         self.assertContains(response, "Available items")
         self.assertContains(response, "Borrow requests submitted")
 

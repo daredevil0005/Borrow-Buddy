@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Chat about {{ conversation.item_name }} · BorrowBuddy{% endblock %}
+{% block content %}
+<section class="page-section chat-page"><div class="container">
+  <div class="chat-frame">
+    <header class="chat-header"><a class="chat-back" href="{% url 'conversations' %}" aria-label="Back to messages">←</a><span class="conversation-avatar">{{ conversation.other_name|slice:":1"|upper }}</span><div class="chat-heading"><strong>{{ conversation.other_name }}</strong><span>{{ conversation.item_name }} · {{ conversation.request_status|title }}</span></div><a class="btn btn-outline-secondary btn-sm" href="{% url 'borrowing_history' %}">Request details</a></header>
+    <div class="chat-scroll" id="chatMessages" aria-live="polite" aria-label="Conversation messages" data-poll-url="{{ poll_url }}" data-read-url="{{ read_url }}">
+      {% for message in chat_messages %}<article class="chat-message {% if message.mine %}mine{% else %}theirs{% endif %}" data-message-id="{{ message.id }}"><span class="chat-sender">{{ message.sender_name }}</span><p>{{ message.text }}</p><time datetime="{{ message.created_at }}">{{ message.created_at|slice:":16" }}</time></article>{% empty %}<div class="chat-empty" id="chatEmpty">Say hello and coordinate a safe handoff.</div>{% endfor %}
+    </div>
+    {% if conversation.read_only %}<div class="chat-closed-note">This request is {{ conversation.request_status|title }}. The message history is available as read-only.</div>{% else %}
+      <form class="chat-composer" id="chatForm" method="post" action="{{ send_url }}" data-send-url="{{ send_url }}">{% csrf_token %}<input type="hidden" name="message_token" value="{{ message_token }}"><label class="visually-hidden" for="chatMessageInput">Your message</label><textarea id="chatMessageInput" name="message" rows="1" maxlength="2000" placeholder="Write a message…" required></textarea><div class="chat-composer-footer"><span id="chatCounter">0 / 2000</span><button class="btn btn-primary" type="submit"><span>Send</span><span aria-hidden="true">↗</span></button></div><div class="chat-error" id="chatError" role="status"></div></form>
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/chat.js' %}?v=chat-2" defer></script>{% endblock %}

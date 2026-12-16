@@ -16,7 +16,7 @@ from config.database import (
     users_collection,
 )
 from .activity import log_activity
-from .auth import get_current_user, login_required
+from .auth import get_current_user, is_designated_admin, login_required, student_required
 from .forms import LoginForm, RegistrationForm
 
 
@@ -80,8 +80,16 @@ def login_view(request):
             if not valid:
                 form.add_error(None, "Email or password is incorrect.")
             else:
+                if user.get("role") == "admin" and not is_designated_admin(user):
+                    form.add_error(None, "Email or password is incorrect.")
+                    return render(request, "accounts/login.html", {"form": form})
                 request.session.flush()
                 request.session["user_id"] = str(user["_id"])
+                # Administrators always enter their dedicated workspace;
+                # a crafted `next` value cannot send them to student pages.
+                if is_designated_admin(user):
+                    messages.success(request, "You are now logged in.")
+                    return redirect("admin_dashboard")
                 target = request.POST.get("next", "")
                 if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                     target = reverse("dashboard")
@@ -104,6 +112,8 @@ def home(request):
 
 @login_required
 def dashboard(request):
+    if request.borrowbuddy_user.get("role") == "admin":
+        return redirect("admin_dashboard")
     user_id = request.borrowbuddy_user["_id"]
     try:
         stats = {

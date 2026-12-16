@@ -114,6 +114,7 @@ class ItemTests(SimpleTestCase):
         find_items.return_value = EmptyCursor()
         response = self.client.get("/items/?name=calc&category=Study&availability=available")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
         query = find_items.call_args.args[0]
         self.assertEqual(query["status"], "available")
         self.assertEqual(query["name"]["$regex"], "calc")
@@ -144,5 +145,6 @@ class ItemTests(SimpleTestCase):
         }
         response = self.client.get("/items/507f1f77bcf86cd799439099/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
         self.assertContains(response, "Calculator")
         self.assertContains(response, "Demo College")

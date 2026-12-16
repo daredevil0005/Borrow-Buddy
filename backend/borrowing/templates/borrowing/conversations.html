@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Messages · BorrowBuddy{% endblock %}
+{% block content %}
+<section class="page-section"><div class="container">
+  <header class="page-heading mb-4"><div><div class="eyebrow">A note between neighbors</div><h1 class="h2 mt-2">Messages</h1><p class="text-secondary mb-0">Private conversations stay attached to each borrow request.</p></div><a href="{% url 'borrowing_history' %}" class="btn btn-outline-secondary">Borrowing history</a></header>
+  <div class="conversation-list">
+    {% for conversation in conversations %}
+      <a class="conversation-preview" href="{% url 'conversation_detail' conversation.id %}">
+        <span class="conversation-avatar" aria-hidden="true">{{ conversation.other_name|slice:":1"|upper }}</span>
+        <span class="conversation-preview-copy"><strong>{{ conversation.other_name }}</strong><span>{{ conversation.item_name }}</span><small>{{ conversation.request_status|title }}{% if conversation.last_message %} · {{ conversation.last_message }}{% endif %}</small></span>
+        <span class="conversation-preview-meta">{% if conversation.last_message_at %}<time>{{ conversation.last_message_at|date:"M j" }}</time>{% endif %}{% if conversation.unread_count %}<span class="unread-badge" aria-label="{{ conversation.unread_count }} unread messages">{{ conversation.unread_count }}</span>{% endif %}<span class="conversation-arrow" aria-hidden="true">→</span></span>
+      </a>
+    {% empty %}
+      <div class="panel-card empty-state"><div class="empty-icon">✉</div><h2 class="h5">No conversations yet</h2><p>When you request an item or receive a request for one of your listings, you can message the other student here.</p><a class="btn btn-primary mt-3" href="{% url 'browse_items' %}">Browse items</a></div>
+    {% endfor %}
+  </div>
+</div></section>
+{% endblock %}

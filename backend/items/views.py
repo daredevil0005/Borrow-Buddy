@@ -11,7 +11,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from pymongo.errors import PyMongoError
 
-from accounts.auth import get_current_user, login_required
+from accounts.auth import get_current_user, is_designated_admin, student_required
 from accounts.activity import log_activity
 from config.database import (
     borrow_requests_collection,
@@ -99,12 +99,19 @@ def item_detail(request, item_id):
     except PyMongoError:
         messages.error(request, "BorrowBuddy could not load this item right now.")
         return redirect("browse_items")
-    item["can_request"] = bool(item["status"] == "available" and (not current_user or item["owner_id"] != current_user["_id"]))
+    item["can_request"] = bool(
+        item["status"] == "available"
+        and (
+            current_user is None
+            or (current_user.get("role") != "admin" and not is_designated_admin(current_user)
+                and item["owner_id"] != current_user["_id"])
+        )
+    )
     item["is_owner"] = bool(current_user and item["owner_id"] == current_user["_id"])
     return render(request, "items/detail.html", {"item": item, "item_id": item_id})
 
 
-@login_required
+@student_required
 def add_item(request):
     form = ItemForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
@@ -145,7 +152,7 @@ def add_item(request):
     return render(request, "items/item_form.html", {"page_title": "List an item", "editing": False, "form": form})
 
 
-@login_required
+@student_required
 def edit_item(request, item_id):
     item_oid = _object_id(item_id)
     user = request.borrowbuddy_user
@@ -202,7 +209,7 @@ def edit_item(request, item_id):
     return render(request, "items/item_form.html", {"page_title": "Edit item", "editing": True, "item": context_item, "item_id": item_id, "form": form})
 
 
-@login_required
+@student_required
 @require_POST
 def delete_item(request, item_id):
     item_oid = _object_id(item_id)
@@ -232,7 +239,7 @@ def delete_item(request, item_id):
     return redirect("my_items")
 
 
-@login_required
+@student_required
 def my_items(request):
     try:
         items = [_display_item(doc) for doc in items_collection.find(

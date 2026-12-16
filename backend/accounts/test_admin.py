@@ -32,7 +32,7 @@ class AdminDashboardTests(SimpleTestCase):
 
     @patch("accounts.views.users_collection.find_one")
     def test_admin_can_log_in_with_existing_custom_authentication(self, find_user):
-        admin_id = ObjectId("507f1f77bcf86cd799439015")
+        admin_id = ObjectId("507f1f77bcf86cd799439011")
         find_user.return_value = {
             "_id": admin_id, "email": "admin@example.com", "is_active": True,
             "role": "admin", "password_hash": generate_password_hash("correct-horse"),
@@ -43,6 +43,31 @@ class AdminDashboardTests(SimpleTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/admin/")
         self.assertEqual(self.client.session["user_id"], str(admin_id))
+
+    @patch("accounts.views.users_collection.find_one")
+    def test_designated_admin_login_ignores_student_next_destination(self, find_user):
+        admin_id = ObjectId("507f1f77bcf86cd799439011")
+        find_user.return_value = {
+            "_id": admin_id, "email": "admin@example.com", "is_active": True,
+            "role": "admin", "password_hash": generate_password_hash("correct-horse"),
+        }
+        response = self.client.post("/login/", {
+            "email": "admin@example.com", "password": "correct-horse", "next": "/dashboard/",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/admin/")
+
+    @patch("accounts.auth.get_current_user")
+    def test_admin_is_blocked_from_student_listing_and_borrow_actions(self, current):
+        current.return_value = self.admin
+        for path, method in [
+            ("/items/add/", self.client.get),
+            ("/items/mine/", self.client.get),
+            ("/items/507f1f77bcf86cd799439013/borrow/", self.client.get),
+            ("/borrow-requests/", self.client.get),
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(method(path).status_code, 403)
 
     def test_unauthenticated_user_is_redirected(self):
         response = self.client.get("/admin/")
@@ -75,6 +100,7 @@ class AdminDashboardTests(SimpleTestCase):
         current.return_value = self.admin
         response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/admin.css?v=bb-admin-theme-3")
         self.assertContains(response, "Registered students")
         self.assertContains(response, ">20<")
         self.assertContains(response, ">4<")
@@ -90,6 +116,7 @@ class AdminDashboardTests(SimpleTestCase):
         current.return_value = self.admin
         response = self.client.get("/admin/students/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/admin.css?v=bb-admin-theme-3")
         self.assertContains(response, "jordan@example.com")
         self.assertNotContains(response, "password_hash")
         self.assertEqual(find_users.call_args.args[0], {"role": {"$ne": "admin"}})

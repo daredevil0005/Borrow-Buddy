@@ -109,6 +109,8 @@ colleges_collection = db["colleges"]
 items_collection = db["items"]
 borrow_requests_collection = db["borrow_requests"]
 activity_logs_collection = db["activity_logs"]
+conversations_collection = db["conversations"]
+messages_collection = db["messages"]
 
 
 def create_indexes():
@@ -150,6 +152,21 @@ def create_indexes():
         unique=True,
         partialFilterExpression={"status": "pending"},
         name="one_pending_request_per_borrower_item",
+    )
+
+    # A borrow request owns at most one private borrower/lender conversation.
+    conversations_collection.create_index(
+        "borrow_request_id", unique=True, name="one_conversation_per_borrow_request",
+    )
+    conversations_collection.create_index([("borrower_id", 1), ("updated_at", -1)])
+    conversations_collection.create_index([("owner_id", 1), ("updated_at", -1)])
+    messages_collection.create_index([("conversation_id", 1), ("created_at", 1), ("_id", 1)])
+    messages_collection.create_index([("conversation_id", 1), ("sender_id", 1), ("read_by", 1)])
+    messages_collection.create_index(
+        [("conversation_id", 1), ("client_message_id", 1)],
+        unique=True,
+        partialFilterExpression={"client_message_id": {"$exists": True}},
+        name="one_message_per_client_submission",
     )
 
 

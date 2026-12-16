@@ -57,6 +57,26 @@ def login_required(view_func):
     return wrapped
 
 
+def is_designated_admin(user):
+    return bool(
+        user
+        and user.get("role") == "admin"
+        and settings.BORROWBUDDY_ADMIN_ID
+        and str(user.get("_id")) == settings.BORROWBUDDY_ADMIN_ID
+    )
+
+
+def student_required(view_func):
+    """Require an ordinary student account for student-only workflows."""
+    @wraps(view_func)
+    @login_required
+    def wrapped(request, *args, **kwargs):
+        if is_designated_admin(request.borrowbuddy_user) or request.borrowbuddy_user.get("role") == "admin":
+            return HttpResponseForbidden("This student feature is not available to administrator accounts.")
+        return view_func(request, *args, **kwargs)
+    return wrapped
+
+
 def admin_required(view_func):
     """Require an active MongoDB account explicitly assigned the admin role."""
     @wraps(view_func)

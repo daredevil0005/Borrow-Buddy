@@ -9,10 +9,11 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-from accounts.auth import login_required
+from accounts.auth import student_required
 from accounts.activity import log_activity
-from config.database import borrow_requests_collection, items_collection, users_collection
+from config.database import borrow_requests_collection, conversations_collection, items_collection, users_collection
 from .forms import BorrowRequestForm
+from .chat_views import ensure_conversation
 
 ACTIVE_STATES = ["pending", "approved", "borrowed", "return_requested"]
 logger = logging.getLogger(__name__)
@@ -73,10 +74,12 @@ def _enrich_request(record):
     value["owner_name"] = (owner or {}).get("full_name", "Student")
     value["requested_start_date"] = value.get("requested_start_date")
     value["expected_return_date"] = value.get("expected_return_date")
+    conversation = conversations_collection.find_one({"borrow_request_id": value.get("_id")}, {"_id": 1})
+    value["conversation_id"] = str(conversation["_id"]) if conversation else ""
     return value
 
 
-@login_required
+@student_required
 def request_item(request, item_id):
     try:
         item_oid = ObjectId(item_id)
@@ -151,6 +154,15 @@ def request_item(request, item_id):
                 if not latest_request or latest_request.get("status") == "rejected":
                     form.add_error(None, "This item was no longer available when the request was processed.")
                     return render(request, "borrowing/request_form.html", {"item": display_item, "item_id": item_id, "form": form})
+            try:
+                ensure_conversation(document)
+            except (PyMongoError, ValueError) as exc:
+                # The request is already safely stored. The conversation list
+                # can idempotently backfill it when MongoDB is available.
+                logger.error(
+                    "Conversation initialization failed (exception_type=%s, mongo_code=%s).",
+                    type(exc).__name__, getattr(exc, "code", None),
+                )
             log_activity("borrow_request_submitted", "request", document["_id"], user["_id"])
             messages.success(request, "Your borrow request was sent to the item owner.")
             return redirect("borrowing_history")
@@ -169,7 +181,7 @@ def request_item(request, item_id):
     return render(request, "borrowing/request_form.html", {"item": display_item, "item_id": item_id, "form": form})
 
 
-@login_required
+@student_required
 @require_POST
 def manage_requests(request):
     user_id = request.borrowbuddy_user["_id"]
@@ -336,7 +348,7 @@ def _mark_handed_over(request, record):
     messages.success(request, "Handover recorded. The item is now marked as borrowed.")
 
 
-@login_required
+@student_required
 @require_POST
 def request_return(request, request_id):
     request_oid = _oid(request_id)
@@ -434,7 +446,7 @@ def _confirm_return(request, record):
     messages.success(request, "Return confirmed. The item is available again.")
 
 
-@login_required
+@student_required
 def manage_requests_page(request):
     owner_id = request.borrowbuddy_user["_id"]
     try:
@@ -447,7 +459,7 @@ def manage_requests_page(request):
     return render(request, "borrowing/requests.html", {"pending_requests": pending, "other_requests": other})
 
 
-@login_required
+@student_required
 def history(request):
     user_id = request.borrowbuddy_user["_id"]
     try:

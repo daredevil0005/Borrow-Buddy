@@ -34,12 +34,13 @@ class BorrowingTests(SimpleTestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("expected_return_date", form.errors)
 
+    @patch("borrowing.views.ensure_conversation")
     @patch("accounts.auth.get_current_user")
     @patch("borrowing.views.borrow_requests_collection.insert_one")
     @patch("borrowing.views.borrow_requests_collection.find_one", return_value=None)
     @patch("borrowing.views.items_collection.find_one")
     @patch("borrowing.views.users_collection.find_one", return_value={"_id": ObjectId("507f1f77bcf86cd799439011")})
-    def test_create_request_uses_database_owner_and_rejects_submitted_ids(self, _owner, find_item, _pending, insert, current_user):
+    def test_create_request_uses_database_owner_and_rejects_submitted_ids(self, _owner, find_item, _pending, insert, current_user, _conversation):
         current_user.return_value = {"_id": self.borrower_id}
         find_item.return_value = {"_id": self.item_id, "owner_id": self.owner_id, "name": "Calculator", "status": "available"}
         start = timezone.localdate() + timedelta(days=2)
@@ -267,6 +268,7 @@ class BorrowingTests(SimpleTestCase):
         find.return_value = Cursor()
         response = self.client.get("/borrow-requests/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/borrowbuddy.css?v=bb-theme-4")
         self.assertContains(response, "No pending requests")
 
     @patch("accounts.auth.get_current_user")
