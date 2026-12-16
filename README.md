@@ -274,6 +274,25 @@ Automated tests using mocked MongoDB collections help verify application logic. 
 - Administrator functionality is restricted to the designated administrator.
 - MongoDB connection credentials are not stored in source code.
 
+## Private borrow-request messaging
+
+Borrower and item owner conversations are stored in the local MongoDB
+`conversations` and `messages` collections. A conversation is keyed to one
+`borrow_requests` document and can only be opened by that request's borrower
+or owner. Messages are plain text, polled periodically while a chat page is
+visible, and remain read-only after a request is rejected or returned.
+
+After updating the application, create the non-destructive conversation and
+message indexes once from `backend`:
+
+```powershell
+python manage.py ensure_mongo_indexes
+```
+
+This uses the configured local MongoDB connection and creates indexes only;
+it does not create messages or change existing borrow-request records. Older
+requests receive a conversation the next time a participant opens Messages.
+
 For production deployment, configure `DEBUG=False`, use a fresh secret key, configure allowed hosts and HTTPS, and review database network access and media-file storage.
 
 ## Future Scope
